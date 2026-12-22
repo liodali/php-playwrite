@@ -41,7 +41,8 @@ Environment `production` secrets (set them under Settings → Environments → p
 |---|---|
 | `ZOT_URL` | Zot registry URL, e.g. `https://zot.example.com` |
 | `ZOT_API_KEY` | base64 of `username:apikey` (`printf 'user:key' \| base64`) |
-| `OPENSHIP_WEBHOOK_URL` | optional redeploy webhook; leave empty if Openship deploys after the workflow on its own |
+| `OPENSHIP_WEBHOOK_URL` | Openship incoming deploy webhook URL (`openship webhook create -p <project> file.json`, `actionType: deploy`) |
+| `OPENSHIP_WEBHOOK_TOKEN` | that webhook's secret, sent as `Authorization: Bearer` (rotate with `openship webhook rotate --yes -p <project> <id>`) |
 
 While `ZOT_URL`/`ZOT_API_KEY` are empty, publish skips with a warning instead of failing.
 Branch protection: signed commits only, no force-push, and `.github/workflows/**` can only be changed by repo admins.
