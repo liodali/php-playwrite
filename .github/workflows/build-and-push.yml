@@ -79,17 +79,22 @@ jobs:
           docker push "$IMAGE:latest"
           docker logout "$HOST"
 
-      # Optional: ping Openship so it redeploys the app with the new image.
-      # Leave OPENSHIP_WEBHOOK_URL empty if Openship is configured to deploy on its own after this workflow.
+      # Redeploys the Openship project through its incoming deploy webhook (authMode=token: Bearer secret).
+      # Leave OPENSHIP_WEBHOOK_URL empty to skip.
       - name: Notify Openship
         if: steps.cfg.outputs.configured == 'true'
         env:
           OPENSHIP_WEBHOOK_URL: ${{ secrets.OPENSHIP_WEBHOOK_URL }}
+          OPENSHIP_WEBHOOK_TOKEN: ${{ secrets.OPENSHIP_WEBHOOK_TOKEN }}
         run: |
-          if [ -n "$OPENSHIP_WEBHOOK_URL" ]; then
-            echo "::add-mask::$OPENSHIP_WEBHOOK_URL"
-            curl -fsS --max-time 30 -X POST "$OPENSHIP_WEBHOOK_URL" > /dev/null
-            echo "Openship notified"
-          else
+          set -euo pipefail
+          if [ -z "$OPENSHIP_WEBHOOK_URL" ]; then
             echo "OPENSHIP_WEBHOOK_URL empty, skipping"
+            exit 0
           fi
+          echo "::add-mask::$OPENSHIP_WEBHOOK_URL"
+          echo "::add-mask::$OPENSHIP_WEBHOOK_TOKEN"
+          curl -fsS --max-time 60 -X POST \
+            -H "Authorization: Bearer $OPENSHIP_WEBHOOK_TOKEN" \
+            "$OPENSHIP_WEBHOOK_URL" > /dev/null
+          echo "Openship deploy triggered"
