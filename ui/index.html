@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PHP Playwrite</title>
+<style>
+  /* shadcn/ui "zinc" tokens, hand-rolled */
+  :root{--bg:#fff;--fg:#09090b;--muted:#f4f4f5;--muted-fg:#71717a;--border:#e4e4e7;--primary:#18181b;--primary-fg:#fafafa;--ok:#16a34a;--bad:#dc2626;--radius:.5rem}
+  @media (prefers-color-scheme:dark){:root{--bg:#09090b;--fg:#fafafa;--muted:#18181b;--muted-fg:#a1a1aa;--border:#27272a;--primary:#fafafa;--primary-fg:#18181b}}
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.5 ui-sans-serif,system-ui,sans-serif;background:var(--bg);color:var(--fg);display:grid;grid-template-columns:280px 1fr;height:100vh}
+  aside{border-right:1px solid var(--border);overflow:auto;padding:16px}
+  main{overflow:auto;padding:24px 32px;max-width:900px}
+  h1{font-size:16px;margin:0 0 4px}h2{font-size:22px;margin:0 0 8px}
+  .bar{height:6px;background:var(--muted);border-radius:99px;overflow:hidden;margin:8px 0 16px}
+  .bar i{display:block;height:100%;background:var(--ok);width:0;transition:width .3s}
+  .track{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted-fg);margin:16px 0 4px}
+  .item{display:flex;gap:8px;width:100%;text-align:left;background:none;border:0;color:inherit;padding:6px 8px;border-radius:var(--radius);cursor:pointer;font:inherit}
+  .item:hover{background:var(--muted)}.item.active{background:var(--muted);font-weight:600}
+  .item .n{color:var(--muted-fg);min-width:20px}.item .ok{margin-left:auto;color:var(--ok)}
+  .badge{display:inline-block;border:1px solid var(--border);border-radius:99px;padding:0 10px;font-size:12px;color:var(--muted-fg);margin-bottom:8px}
+  .card{border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;margin:12px 0}
+  .card.note{background:var(--muted)}
+  code{background:var(--muted);padding:1px 5px;border-radius:4px;font-family:ui-monospace,Menlo,monospace}
+  textarea{width:100%;height:320px;font:13px/1.5 ui-monospace,Menlo,monospace;background:var(--muted);color:var(--fg);border:1px solid var(--border);border-radius:var(--radius);padding:12px;resize:vertical;tab-size:4}
+  .row{display:flex;gap:8px;margin:10px 0;flex-wrap:wrap}
+  button.btn{border:1px solid var(--border);background:var(--bg);color:var(--fg);border-radius:var(--radius);padding:8px 14px;font:inherit;cursor:pointer}
+  button.btn:hover{background:var(--muted)}
+  button.btn.primary{background:var(--primary);color:var(--primary-fg);border-color:var(--primary)}
+  button.btn:disabled{opacity:.5;cursor:wait}
+  pre.code{background:var(--muted);border:1px solid var(--border);border-radius:var(--radius);padding:12px;margin:4px 0 12px}
+  pre{margin:0;white-space:pre-wrap;font:13px/1.5 ui-monospace,Menlo,monospace}
+  .pass{color:var(--ok);font-weight:600}.fail{color:var(--bad);font-weight:600}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.lbl{font-size:12px;color:var(--muted-fg);margin-bottom:4px}
+  .seg{display:inline-flex;border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+  .seg button{border:0;background:var(--bg);color:var(--muted-fg);padding:6px 12px;font:inherit;cursor:pointer}
+  .seg button.on{background:var(--primary);color:var(--primary-fg)}
+</style>
+</head>
+<body>
+<aside>
+  <h1>🐘 PHP Playwrite</h1>
+  <div id="count" style="color:var(--muted-fg);font-size:12px"></div>
+  <div class="bar"><i id="bar"></i></div>
+  <div id="engine" style="margin-bottom:8px"></div>
+  <nav id="nav"></nav>
+  <div class="row" style="margin-top:16px"><button class="btn" id="export" title="Download your progress as a SQLite file">⬇ Export .sqlite</button><button class="btn" id="import" title="Merge progress from an exported .sqlite file">⬆ Import</button><button class="btn" id="wipe">Reset progress</button></div>
+</aside>
+<main id="main">Loading…</main>
+<script type="module" src="/dist/app.js"></script>
+</body>
+</html>

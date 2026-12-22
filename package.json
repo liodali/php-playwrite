@@ -1,0 +1,23 @@
+{
+  "name": "php-playwrite",
+  "private": true,
+  "scripts": {
+    "play": "bun src/index.ts",
+    "selftest": "bun src/index.ts selftest",
+    "build": "bun build.ts",
+    "dev": "bun build.ts && bun --hot src/server.ts",
+    "serve": "bun build.ts && bun src/server.ts",
+    "podman:build": "podman build -t php-playwrite .",
+    "podman:run": "podman run --name php-playwrite --rm -p 3000:3000 php-playwrite",
+    "typecheck": "tsc"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "@php-wasm/universal": "^3.1.71",
+    "@php-wasm/web": "^3.1.71",
+    "@sqlite.org/sqlite-wasm": "^3.55.0-build1"
+  }
+}

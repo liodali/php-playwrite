@@ -1,0 +1,95 @@
+name: build-and-push
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@735343b667d3e6f658f44d0eca948eb6282f2b76 # v2.0.2
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - run: bun run typecheck
+      # Runs every reference solution in a php:8.3-cli container and compares the output.
+      - run: bun run selftest
+
+  publish:
+    # Secrets live in the "production" environment, so only this job (main branch only) can read them.
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production
+    concurrency:
+      group: publish-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Check registry configuration
+        id: cfg
+        env:
+          ZOT_URL: ${{ secrets.ZOT_URL }}
+          ZOT_API_KEY: ${{ secrets.ZOT_API_KEY }}
+        run: |
+          if [ -z "$ZOT_URL" ] || [ -z "$ZOT_API_KEY" ]; then
+            echo "::warning::ZOT_URL / ZOT_API_KEY are empty in the production environment. Skipping build and push."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build and push image to Zot
+        if: steps.cfg.outputs.configured == 'true'
+        env:
+          ZOT_URL: ${{ secrets.ZOT_URL }}
+          ZOT_API_KEY: ${{ secrets.ZOT_API_KEY }}
+        run: |
+          set -euo pipefail
+          # ZOT_API_KEY = base64("username:apikey"). Decode and mask everything derived from the secrets.
+          CRED="$(printf '%s' "$ZOT_API_KEY" | base64 -d)"
+          echo "::add-mask::$CRED"
+          case "$CRED" in
+            *:*) ;;
+            *) echo "::error::ZOT_API_KEY must be base64 of 'username:apikey'"; exit 1 ;;
+          esac
+          REG_USER="${CRED%%:*}"; REG_PASS="${CRED#*:}"
+          HOST="${ZOT_URL#*://}"; HOST="${HOST%%/*}"
+          echo "::add-mask::$REG_USER"
+          echo "::add-mask::$REG_PASS"
+          echo "::add-mask::$HOST"
+
+          IMAGE="$HOST/php-playwrite"
+          printf '%s' "$REG_PASS" | docker login "$HOST" -u "$REG_USER" --password-stdin
+          docker build -t "$IMAGE:$GITHUB_SHA" -t "$IMAGE:latest" .
+          docker push "$IMAGE:$GITHUB_SHA"
+          docker push "$IMAGE:latest"
+          docker logout "$HOST"
+
+      # Optional: ping Openship so it redeploys the app with the new image.
+      # Leave OPENSHIP_WEBHOOK_URL empty if Openship is configured to deploy on its own after this workflow.
+      - name: Notify Openship
+        if: steps.cfg.outputs.configured == 'true'
+        env:
+          OPENSHIP_WEBHOOK_URL: ${{ secrets.OPENSHIP_WEBHOOK_URL }}
+        run: |
+          if [ -n "$OPENSHIP_WEBHOOK_URL" ]; then
+            echo "::add-mask::$OPENSHIP_WEBHOOK_URL"
+            curl -fsS --max-time 30 -X POST "$OPENSHIP_WEBHOOK_URL" > /dev/null
+            echo "Openship notified"
+          else
+            echo "OPENSHIP_WEBHOOK_URL empty, skipping"
+          fi

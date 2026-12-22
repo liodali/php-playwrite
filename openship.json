@@ -1,0 +1,7 @@
+{
+  "$schema": "https://openship.io/openship.schema.json",
+  "framework": "docker",
+  "port": 3000,
+  "domains": [{ "domain": "phpplaywrite.op.dev.kahuna.adetify.com", "type": "custom", "port": 3000 }],
+  "resources": { "cpuCores": 1, "memoryMb": 512 }
+}
